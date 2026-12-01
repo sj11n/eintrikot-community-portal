@@ -2871,6 +2871,146 @@ check('Hilfe: Service-Anleitungen mit schwarzen Markierungen', str_contains(rend
 $_GET = ['view' => 'aktuelles', 'tab' => 'termine'];
 check('Hilfe: „?“-Knopf im Portal', str_contains(help_button('aktuelles'), 'artikel=termin-anmelden'));
 $_GET = [];
+
+/* ---------- Dokumente ---------- */
+
+$dc_member = make_user('eintrikot_member', ['birthday' => '1990-01-01']);
+$dc_editor = make_user('eintrikot_editor', ['birthday' => '1990-01-01']);
+$dc_ids = [];
+$dc_make = function ($kind, $date, $title, $file = null) use (&$dc_ids) {
+    $file = $file ?? wp_generate_password(32, false) . '.pdf';
+    if (preg_match('/^[a-zA-Z0-9]{32}\.pdf$/D', $file)) {
+        file_put_contents(documents_dir() . '/' . $file, "%PDF-1.4\n% Test\n");
+    }
+    $id = wp_insert_post(['post_type' => 'et_document', 'post_status' => 'publish', 'post_title' => $title]);
+    update_post_meta($id, 'et_doc_kind', $kind);
+    update_post_meta($id, 'et_doc_date', $date);
+    update_post_meta($id, 'et_doc_file', $file);
+    update_post_meta($id, 'et_doc_size', 16);
+    $dc_ids[] = $id;
+    return $id;
+};
+// Bestehende Dokumente des lokalen Testportals nicht mitzählen.
+$dc_before = array_column(document_items(), 'id');
+$dc_old = $dc_make('satzung', '2001-06-02', 'Test-Satzung alt');
+$dc_new = $dc_make('satzung', '2002-03-14', 'Test-Satzung neu');
+$dc_prot = $dc_make('protokoll', '2002-04-18', 'Test-Protokoll');
+$dc_bad = $dc_make('weitere', '2002-01-01', 'Test-Unterlage mit fremdem Pfad', '../../wp-config.php');
+$dc_dir = documents_dir();
+check(
+    'Dokumente: Ordner per .htaccess gesperrt',
+    str_contains((string) file_get_contents($dc_dir . '/.htaccess'), 'Require all denied') && is_file($dc_dir . '/index.php')
+);
+$dc_sat = current_satzung();
+check('Dokumente: gültige Satzung = neuestes Datum', $dc_sat && ($dc_before || $dc_sat['id'] === $dc_new));
+check('Dokumente: fremder Dateipfad wird nie ausgeliefert', document_path(document_item($dc_bad)) === '');
+check('Dokumente: Pfad einer echten Datei liegt im gesperrten Ordner', str_starts_with(document_path(document_item($dc_prot)), $dc_dir . '/'));
+check('Dokumente: Dateiname aus dem Titel', document_filename(document_item($dc_prot)) === 'Test-Protokoll.pdf');
+
+wp_set_current_user($dc_member);
+$_GET = ['view' => 'documents'];
+ob_start();
+render_documents();
+$dc_html = ob_get_clean();
+check(
+    'Dokumente: Mitglied sieht Satzung, frühere Fassung und Protokoll',
+    ($dc_before !== [] || str_contains($dc_html, 'Test-Satzung neu')) &&
+        str_contains($dc_html, 'Frühere Fassungen') &&
+        str_contains($dc_html, 'Test-Protokoll') &&
+        str_contains($dc_html, 'view=document&#038;doc=' . $dc_prot)
+);
+check('Dokumente: Mitglied ohne Link zum Pflegen', !str_contains($dc_html, 'view=documents-edit'));
+ob_start();
+render_documents_edit();
+check('Dokumente: Pflegen für Mitglied gesperrt', str_contains(ob_get_clean(), 'Kein Zugriff'));
+
+$dc_die = function () {
+    return function ($message, $title = '', $args = []) {
+        throw new \RuntimeException('die:' . (is_array($args) ? $args['response'] ?? '' : ''));
+    };
+};
+add_filter('wp_die_handler', $dc_die);
+add_filter('wp_die_ajax_handler', $dc_die);
+$dc_redirect = function ($location) {
+    throw new \RuntimeException('redirect:' . $location);
+};
+add_filter('wp_redirect', $dc_redirect);
+$dc_call = function ($action, $post) {
+    $_POST = $post + ['_wpnonce' => wp_create_nonce($action)];
+    $_REQUEST = $_POST;
+    try {
+        do_action('admin_post_' . $action);
+    } catch (\RuntimeException $e) {
+        return $e->getMessage();
+    } finally {
+        $_POST = $_REQUEST = [];
+    }
+    return '';
+};
+check(
+    'Dokumente: Mitglied darf nicht entfernen',
+    $dc_call('et_document_delete', ['doc' => $dc_prot]) === 'die:403' && document_item($dc_prot)
+);
+check(
+    'Dokumente: Mitglied darf nicht hochladen',
+    $dc_call('et_document_save', ['kind' => 'protokoll', 'date' => '2002-01-01', 'title' => 'X']) === 'die:403'
+);
+
+wp_set_current_user($dc_editor);
+ob_start();
+render_documents_edit();
+$dc_html = ob_get_clean();
+check(
+    'Dokumente: Redaktion sieht Formular und Liste',
+    str_contains($dc_html, 'enctype="multipart/form-data"') && str_contains($dc_html, 'Test-Protokoll') && str_contains($dc_html, 'Satzung, früher')
+);
+$dc_result = $dc_call('et_document_save', ['kind' => 'protokoll', 'date' => '2002-05-01', 'title' => 'Ohne Datei']);
+$dc_form = get_transient('et_doc_form_' . $dc_editor);
+check(
+    'Dokumente: ohne PDF kein neues Dokument',
+    str_starts_with($dc_result, 'redirect:') && ($dc_form['error'] ?? '') === 'Bitte eine PDF-Datei auswählen.' && ($dc_form['values']['title'] ?? '') === 'Ohne Datei'
+);
+$dc_result = $dc_call('et_document_save', ['kind' => 'protokoll', 'date' => '2002-02-30', 'title' => 'X']);
+check('Dokumente: ungültiges Datum abgelehnt', (get_transient('et_doc_form_' . $dc_editor)['error'] ?? '') === 'Bitte ein gültiges Datum angeben.');
+$dc_result = $dc_call('et_document_save', ['doc' => $dc_prot, 'kind' => 'protokoll', 'date' => '2002-04-19', 'title' => 'Test-Protokoll geändert']);
+check(
+    'Dokumente: Titel und Datum ändern ohne neue Datei',
+    str_contains($dc_result, 'dokument=changed') && document_item($dc_prot)['title'] === 'Test-Protokoll geändert' && document_path(document_item($dc_prot)) !== ''
+);
+$dc_path = document_path(document_item($dc_prot));
+$dc_result = $dc_call('et_document_delete', ['doc' => $dc_prot]);
+check(
+    'Dokumente: Redaktion entfernt Dokument samt Datei',
+    str_contains($dc_result, 'dokument=removed') && !document_item($dc_prot) && !is_file($dc_path)
+);
+global $wpdb;
+check(
+    'Dokumente: Entfernen steht im Änderungsprotokoll',
+    (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}eintrikot_audit WHERE field = 'document' AND reason = 'Dokument entfernt' AND actor = " . (int) $dc_editor) === 1
+);
+remove_filter('wp_die_handler', $dc_die);
+remove_filter('wp_die_ajax_handler', $dc_die);
+remove_filter('wp_redirect', $dc_redirect);
+
+// Öffentliche Satzung im Footer nur, wenn eine hinterlegt ist.
+$dc_footer = function () {
+    ob_start();
+    include get_theme_file_path('patterns/mvp-footer.php');
+    return ob_get_clean();
+};
+check('Dokumente: Footer verlinkt die Satzung', str_contains($dc_footer(), '"label":"Satzung","url":"/satzung/"'));
+foreach ($dc_ids as $id) {
+    $item = document_item($id);
+    if ($item && document_path($item) !== '') {
+        wp_delete_file(document_path($item));
+    }
+    wp_delete_post($id, true);
+}
+check(
+    'Dokumente: ohne Satzung kein Footer-Link',
+    $dc_before !== [] || !str_contains($dc_footer(), '/satzung/')
+);
+$_GET = [];
 wp_set_current_user(0);
 
 foreach ($created as $id) {

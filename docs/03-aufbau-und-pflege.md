@@ -73,6 +73,14 @@ Die Hilfe unter `?view=hilfe` besteht aus drei Teilen im Plugin:
 
 Neue Anleitung: Eintrag in `help_articles()`, Aufnahme und Elemente in `tools/hilfe-medien.mjs` ergänzen, Skript laufen lassen. Eine Markierung nennt ein vermessenes Element (`el`) und die Seite, auf der die Nummer sitzt (`at`: `right`, `left`, `top`, `bottom` oder `corner`), optional den Abstand `d` in Bildpunkten.
 
+## Dokumente für Mitglieder (seit 0.46.0)
+
+Satzung, Protokolle und weitere Unterlagen als PDF. Pflegen können alle mit Redaktionszugang: Redaktion → Unterlagen → **Dokumente pflegen** (Art, Datum, Titel, PDF bis 10 MB). Mitglieder finden sie unter Service → Dokumente.
+
+- **Satzung:** Es gilt die Fassung mit dem neuesten Datum. Ältere Fassungen sehen Mitglieder unter „Frühere Fassungen“. Die gültige Satzung steht öffentlich unter `/satzung/`. Der Footer der Website verlinkt sie unter „Mehr“, sobald eine Satzung hinterlegt ist.
+- **Alle anderen Dokumente** öffnen sich nur für angemeldete Mitglieder. Die Dateien liegen in `wp-content/uploads/eintrikot-dokumente/` mit zufälligen Namen. Der Ordner ist per `.htaccess` gesperrt, deshalb laufen alle Abrufe über das Portal. Nach dem Einspielen auf einem neuen Server prüfen: Der direkte Aufruf einer Datei aus dem Ordner muss „403 Forbidden“ ergeben. Die Datensicherung muss den Ordner `uploads` mit erfassen.
+- Hinzufügen, Ändern und Entfernen stehen im Änderungsprotokoll (Feld „document“). Entfernen fragt vorher nach und löscht die Datei endgültig.
+
 ## Lokaler Test
 
 Isoliertes WordPress mit SQLite und synthetischen Testmitgliedern (Rollen Mitglied, Vorstand, Administrator), ausgehende Mails werden abgefangen. Aufbau und Regeltests: `tools/lokal-test.sh` (siehe docs/05). Prüfung der Oberfläche jeweils am Desktop sowie bei 390 und 320 px.
@@ -142,7 +150,7 @@ Administratoren können das Portal so ansehen, wie es andere Rollen sehen (seit 
 - Eigenes Mitgliedskonto für Björn (Nr. 1, Rolle Vorstand) neben dem technischen Admin-Konto.
 - Altplugins und Altseiten bereinigen (docs/04).
 - Umzug auf eintrikot.de mit HTTPS und SMTP (docs/06), danach Einladungen.
-- Geschützte Dokumentenablage, Newsletter, zweite Anmeldestufe für Vorstand und Admins, Datenschutzerklärung.
+- Newsletter, zweite Anmeldestufe für Vorstand und Admins, Datenschutzerklärung.
 
 ## Statische Analyse (PHPCS und PHPStan)
 

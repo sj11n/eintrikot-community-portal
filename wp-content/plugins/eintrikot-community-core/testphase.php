@@ -134,6 +134,7 @@ function view_names() {
             'request',
             'more',
             'documents',
+            'documents-edit',
             'birthday',
             'editorial',
             'admin',

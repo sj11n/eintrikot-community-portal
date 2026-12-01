@@ -49,6 +49,7 @@
                 <element value="request_timeline"/>
                 <element value="funding_summary"/>
                 <element value="service_link"/>
+                <element value="document_link"/>
                 <element value="logout_others_form"/>
                 <element value="member_avatar"/>
                 <element value="membership_line"/>
