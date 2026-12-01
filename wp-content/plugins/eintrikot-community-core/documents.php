@@ -181,11 +181,8 @@ function document_editor() {
 function document_fail($message, $doc = 0) {
     $keep = [];
     foreach (['kind', 'date', 'title'] as $key) {
-        // Called after the nonce check of the save handler.
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput
-        $keep[$key] = isset($_POST[$key]) && is_scalar($_POST[$key])
-            ? mb_substr(sanitize_text_field(wp_unslash((string) $_POST[$key])), 0, 200) // phpcs:ignore WordPress.Security.NonceVerification.Missing
-            : '';
+        // Called after the nonce check of the save handler; the handler already read these fields with the same limit.
+        $keep[$key] = post_text($key, '', 200);
     }
     set_transient('et_doc_form_' . get_current_user_id(), ['error' => $message, 'values' => $keep], 600);
     wp_safe_redirect(portal_url('documents-edit', $doc ? ['doc' => $doc] : []) . '#dokument-formular');
@@ -198,11 +195,17 @@ function document_upload($field) {
     if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
         return '';
     }
-    if (in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || $file['size'] > DOCUMENT_MAX_BYTES) {
+    if (
+        in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ||
+        $file['size'] > DOCUMENT_MAX_BYTES
+    ) {
         return new \WP_Error('document', 'Die Datei ist zu groß. Höchstens 10 MB.');
     }
     if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
-        return new \WP_Error('document', 'Die Datei konnte nicht hochgeladen werden. Bitte noch einmal versuchen.');
+        return new \WP_Error(
+            'document',
+            'Die Datei konnte nicht hochgeladen werden. Bitte noch einmal versuchen.'
+        );
     }
     $head = (string) file_get_contents($file['tmp_name'], false, null, 0, 5); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local temp file
     if ($head !== '%PDF-') {
@@ -228,7 +231,12 @@ add_action('admin_post_et_document_save', function () {
     if ($kind === '') {
         document_fail('Bitte die Art des Dokuments wählen.', $doc);
     }
-    if (!$d || $d->format('Y-m-d') !== $date || $date < '1990-01-01' || $date > wp_date('Y-m-d', strtotime('+1 year'))) {
+    if (
+        !$d ||
+        $d->format('Y-m-d') !== $date ||
+        $date < '1990-01-01' ||
+        $date > wp_date('Y-m-d', strtotime('+1 year'))
+    ) {
         document_fail('Bitte ein gültiges Datum angeben.', $doc);
     }
     if ($title === '') {
@@ -285,7 +293,9 @@ add_action('admin_post_et_document_save', function () {
         $before ? ($tmp !== '' ? 'Dokument ersetzt' : 'Dokument geändert') : 'Dokument hinzugefügt'
     );
     delete_transient('et_doc_form_' . get_current_user_id());
-    wp_safe_redirect(portal_url('documents-edit', ['dokument' => $before ? 'changed' : 'added', 'doc' => $id]));
+    wp_safe_redirect(
+        portal_url('documents-edit', ['dokument' => $before ? 'changed' : 'added', 'doc' => $id])
+    );
     exit();
 });
 
@@ -329,7 +339,10 @@ function document_link($item, $meta, $class = '') {
 }
 
 function document_meta($item) {
-    return implode(' · ', array_filter([document_date_text($item['date']), 'PDF, ' . size_format($item['size'], 1)]));
+    return implode(
+        ' · ',
+        array_filter([document_date_text($item['date']), 'PDF, ' . size_format($item['size'], 1)])
+    );
 }
 
 /** Service → Dokumente (all members). */
@@ -339,7 +352,9 @@ function render_documents() {
         '">← Service</a>' .
         page_head('Dokumente', 'Satzung, Protokolle und Unterlagen für Mitglieder.');
     if (view_can_edit_infos()) {
-        echo '<p><a class="text-link" href="' . esc_url(portal_url('documents-edit')) . '">Dokumente pflegen →</a></p>';
+        echo '<p><a class="text-link" href="' .
+            esc_url(portal_url('documents-edit')) .
+            '">Dokumente pflegen →</a></p>';
     }
     $items = document_items();
     if (!$items) {
@@ -355,7 +370,10 @@ function render_documents() {
         echo '<section class="portal-section"><h2>Satzung</h2>' .
             document_link(
                 $current,
-                'Gültige Fassung vom ' . document_date_text($current['date']) . ' · PDF, ' . size_format($current['size'], 1),
+                'Gültige Fassung vom ' .
+                    document_date_text($current['date']) .
+                    ' · PDF, ' .
+                    size_format($current['size'], 1),
                 'doc-satzung'
             );
         if ($by_kind['satzung']) {
@@ -397,12 +415,18 @@ function render_documents_edit() {
     // phpcs:disable WordPress.Security.NonceVerification.Recommended -- display only: ids and keys of fixed lists
     $doc = isset($_GET['doc']) && is_scalar($_GET['doc']) ? absint($_GET['doc']) : 0;
     $remove = isset($_GET['remove']) && is_scalar($_GET['remove']) ? absint($_GET['remove']) : 0;
-    $notice = isset($_GET['dokument']) && is_scalar($_GET['dokument']) ? sanitize_key(wp_unslash($_GET['dokument'])) : '';
+    $notice =
+        isset($_GET['dokument']) && is_scalar($_GET['dokument'])
+            ? sanitize_key(wp_unslash($_GET['dokument']))
+            : '';
     // phpcs:enable WordPress.Security.NonceVerification.Recommended
     echo '<a class="text-link service-back" href="' .
         esc_url(portal_url('editorial')) .
         '">← Redaktion</a>' .
-        page_head('Dokumente pflegen', 'Satzung, Protokolle und Unterlagen für alle Mitglieder bereitstellen.');
+        page_head(
+            'Dokumente pflegen',
+            'Satzung, Protokolle und Unterlagen für alle Mitglieder bereitstellen.'
+        );
 
     $saved = $doc ? document_item($doc) : null;
     $notices = [
@@ -440,7 +464,9 @@ function render_documents_edit() {
         ($editing ? 'Dokument ändern' : 'Dokument hinzufügen') .
         '</h2>';
     if (is_array($form) && ($form['error'] ?? '') !== '') {
-        echo '<div class="form-error" role="alert" tabindex="-1"><p>' . esc_html($form['error']) . '</p></div>';
+        echo '<div class="form-error" role="alert" tabindex="-1"><p>' .
+            esc_html($form['error']) .
+            '</p></div>';
     }
     echo '<form class="et-form" method="post" enctype="multipart/form-data" action="' .
         esc_url(admin_url('admin-post.php')) .
@@ -450,7 +476,13 @@ function render_documents_edit() {
         wp_nonce_field('et_document_save', '_wpnonce', true, false) . // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress core builds the hidden nonce field
         '<div class="form-grid doc-form-row"><label>Art<select name="kind" required>';
     foreach (DOCUMENT_KINDS as $key => $label) {
-        echo '<option value="' . esc_attr($key) . '"' . selected($kind, $key, false) . '>' . esc_html($label) . '</option>';
+        echo '<option value="' .
+            esc_attr($key) .
+            '"' .
+            selected($kind, $key, false) .
+            '>' .
+            esc_html($label) .
+            '</option>';
     }
     echo '</select></label><label>Datum<input type="date" name="date" required value="' .
         esc_attr($value('date', $editing['date'] ?? '')) .
@@ -484,11 +516,14 @@ function render_documents_edit() {
         $author = get_userdata($item['by']);
         echo '<div class="doc-row"><div><small>' .
             esc_html(
-                implode(' · ', array_filter([
-                    document_date_text($item['date']),
-                    size_format($item['size'], 1),
-                    $author ? 'hochgeladen von ' . $author->display_name : ''
-                ]))
+                implode(
+                    ' · ',
+                    array_filter([
+                        document_date_text($item['date']),
+                        size_format($item['size'], 1),
+                        $author ? 'hochgeladen von ' . $author->display_name : ''
+                    ])
+                )
             ) .
             '</small><h3><a href="' .
             esc_url(document_url($item)) .
