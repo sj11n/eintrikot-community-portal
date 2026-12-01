@@ -2856,3 +2856,129 @@
 .et-app .home-requests .request-new {
     margin-left: auto;
 }
+
+/* Dokumente (Service → Dokumente, Redaktion → Dokumente pflegen) */
+.et-app .doc-link {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+.et-app .doc-link > span:nth-child(2) {
+    flex: 1;
+    display: grid;
+    gap: 2px;
+}
+.et-app .doc-badge {
+    flex: none;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 52px;
+    border: 1.5px solid #111;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 0.6875rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+.et-app .doc-badge::after {
+    content: '';
+    position: absolute;
+    top: -1.5px;
+    right: -1.5px;
+    width: 12px;
+    height: 12px;
+    background: linear-gradient(225deg, #fff 50%, #111 50%);
+    border-bottom-left-radius: 3px;
+}
+.et-app .doc-satzung {
+    padding: 20px 22px;
+    border: 1.5px solid #111;
+    border-radius: 16px;
+    background: #fff;
+}
+.et-app .doc-satzung .doc-badge {
+    background: var(--et-gold, #ffcc4e);
+}
+.et-app .doc-satzung strong {
+    font-size: 1.05rem;
+}
+.et-app .doc-older {
+    margin-top: 14px;
+}
+.et-app .doc-older summary {
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+.et-app .doc-older ul {
+    margin: 10px 0 0;
+    padding-left: 18px;
+    font-size: 0.875rem;
+}
+.et-app .doc-lock {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    margin-top: 28px;
+    font-size: 0.8125rem;
+    color: #656565;
+}
+.et-app .doc-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid #ddd;
+}
+.et-app .doc-row > div {
+    flex: 1;
+    min-width: 0;
+}
+.et-app .doc-row small {
+    font-size: 0.8125rem;
+    color: #666;
+}
+.et-app .doc-row h3 {
+    margin: 4px 0;
+    font-size: 1rem;
+}
+.et-app .doc-row h3 a {
+    text-decoration: none;
+}
+.et-app .doc-row h3 a:hover {
+    text-decoration: underline;
+}
+.et-app .doc-kind {
+    padding: 6px 10px;
+    border-radius: 20px;
+    background: #eee;
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+.et-app .doc-actions {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+}
+@media (max-width: 640px) {
+    .et-app .doc-row {
+        flex-wrap: wrap;
+    }
+    .et-app .doc-row > div {
+        flex-basis: 100%;
+    }
+}
+.et-app .doc-confirm {
+    padding: 20px 22px;
+    border: 1.5px solid #111;
+    border-radius: 16px;
+    background: #fff;
+}
+.et-app .doc-confirm h2 {
+    margin-top: 0;
+}

@@ -40,6 +40,7 @@ function portal_nav_section($view) {
         'more' => 'service',
         'request' => 'service',
         'documents' => 'service',
+        'documents-edit' => 'editorial',
         'requests' => 'admin',
         'preview' => 'admin',
         'audit' => 'admin',
@@ -364,6 +365,12 @@ add_shortcode('eintrikot_portal', function () {
                     'Termine pflegen',
                     'Termine im Portal'
                 ) .
+                '</section><section class="portal-section"><h2>Unterlagen</h2>' .
+                service_link(
+                    portal_url('documents-edit'),
+                    'Dokumente pflegen',
+                    'Satzung, Protokolle und Unterlagen für Mitglieder'
+                ) .
                 '</section>' .
                 wp_kses_post(
                     apply_filters(
@@ -373,11 +380,10 @@ add_shortcode('eintrikot_portal', function () {
                 );
             break;
         case 'documents':
-            echo '<a class="text-link service-back" href="' .
-                esc_url(portal_url('service')) .
-                '">← Service</a>' .
-                page_head('Dokumente', 'Satzung, Protokolle und Unterlagen für Mitglieder.') .
-                '<p class="portal-empty">Noch keine Dokumente hinterlegt. Sobald der Vorstand Unterlagen bereitstellt, findest du sie hier.</p>';
+            render_documents();
+            break;
+        case 'documents-edit':
+            render_documents_edit();
             break;
         default:
             // Views of add-ons (e.g. the newsletter plugin); they check access and escape their own output.
